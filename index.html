@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Studio Chat — GitHub Pages</title>
+  <meta name="description" content="Статический AI чат для GitHub Pages: текст, код, изображения, файлы, экспорт." />
+
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/styles/github-dark.min.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/common.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+</head>
+
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="AI Studio Chat">
+        <span class="brand-logo">◇</span>
+        <span>AI Studio Chat</span>
+      </a>
+
+      <nav class="topnav" aria-label="Главная навигация">
+        <button class="nav-item active" data-mode="chat">Чат</button>
+        <button class="nav-item" data-mode="code">Код</button>
+        <button class="nav-item" data-mode="image">Картинки</button>
+        <button class="nav-item" data-mode="files">Файлы</button>
+      </nav>
+
+      <div class="top-actions">
+        <span id="connectionStatus" class="status-dot bad">API не настроен</span>
+        <button id="settingsBtn" class="ghost-btn">Настройки API</button>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <button id="newChatBtn" class="primary-btn full">+ Новый чат</button>
+
+      <section class="side-section">
+        <div class="side-title">
+          <span>Чаты</span>
+          <button id="clearAllBtn" class="icon-btn" title="Удалить все чаты">🗑</button>
+        </div>
+        <div id="chatList" class="chat-list"></div>
+      </section>
+
+      <section class="side-section examples">
+        <div class="side-title">Примеры</div>
+        <button class="example" data-prompt="Напиши современную HTML/CSS/JS страницу с анимацией появления блоков при скролле.">Создать веб-страницу</button>
+        <button class="example" data-prompt="Объясни этот код и предложи улучшения:">Объяснить код</button>
+        <button class="example" data-prompt="Сгенерируй промпт для изображения: футуристический город ночью, неон, дождь, реализм.">Промпт картинки</button>
+        <button class="example" data-prompt="Проанализируй данные из файла и сделай краткие выводы.">Анализ файла</button>
+      </section>
+
+      <section class="side-section small-card">
+        <div class="muted">GitHub Pages версия</div>
+        <div class="tiny">Работает без backend. API-ключ хранится только в браузере пользователя.</div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <section class="chat-header">
+        <div>
+          <h1 id="chatTitle">Новый чат</h1>
+          <p id="modeHint">Режим: обычный AI чат с генерацией кода и markdown.</p>
+        </div>
+        <div class="header-actions">
+          <button id="exportMdBtn" class="ghost-btn">Экспорт MD</button>
+          <button id="exportJsonBtn" class="ghost-btn">JSON</button>
+          <button id="copyChatBtn" class="ghost-btn">Копировать</button>
+        </div>
+      </section>
+
+      <section id="messages" class="messages" aria-live="polite"></section>
+
+      <section id="dropzone" class="dropzone hidden">
+        Перетащи файл сюда или выбери его через кнопку 📎
+      </section>
+
+      <section id="attachments" class="attachments"></section>
+
+      <form id="composer" class="composer">
+        <div class="composer-tools">
+          <label class="tool-btn" title="Прикрепить файл">
+            📎
+            <input id="fileInput" type="file" multiple hidden accept=".txt,.md,.csv,.json,.html,.css,.js,.ts,.tsx,.jsx,.py,.pdf,image/*" />
+          </label>
+
+          <button type="button" id="imageModeBtn" class="tool-btn" title="Режим генерации изображений">🖼</button>
+          <button type="button" id="codeModeBtn" class="tool-btn" title="Режим генерации кода">&lt;/&gt;</button>
+        </div>
+
+        <textarea id="prompt" rows="1" placeholder="Напишите сообщение..."></textarea>
+
+        <div class="composer-right">
+          <select id="modelSelect" title="Текстовая модель">
+            <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+            <option value="gpt-4.1">gpt-4.1</option>
+            <option value="gpt-4o-mini">gpt-4o-mini</option>
+            <option value="gpt-4o">gpt-4o</option>
+          </select>
+          <button id="sendBtn" type="submit" class="send-btn">➤</button>
+        </div>
+      </form>
+    </main>
+
+    <aside class="tools-panel">
+      <section class="tool-card" data-mode-card="code">
+        <span class="tool-icon">⌘</span>
+        <div>
+          <h3>Генерация кода</h3>
+          <p>HTML, CSS, JS, Python, SQL, объяснение и отладка.</p>
+        </div>
+      </section>
+
+      <section class="tool-card" data-mode-card="image">
+        <span class="tool-icon">▧</span>
+        <div>
+          <h3>Создание изображений</h3>
+          <p>Генерация по текстовому описанию через Images API.</p>
+        </div>
+      </section>
+
+      <section class="tool-card" data-mode-card="files">
+        <span class="tool-icon">▤</span>
+        <div>
+          <h3>Работа с файлами</h3>
+          <p>TXT, CSV, JSON, Markdown, PDF и изображения.</p>
+        </div>
+      </section>
+
+      <section class="tool-card">
+        <span class="tool-icon">API</span>
+        <div>
+          <h3>OpenAI API</h3>
+          <p>Укажи ключ в настройках. Для публичного сервиса нужен backend-proxy.</p>
+        </div>
+      </section>
+
+      <section class="quick-actions">
+        <h3>Быстрые действия</h3>
+        <button id="saveSettingsBtn" class="ghost-btn full">Сохранить настройки</button>
+        <button id="downloadHtmlBtn" class="ghost-btn full">Экспорт HTML</button>
+        <button id="resetBtn" class="danger-btn full">Сбросить локальные данные</button>
+      </section>
+    </aside>
+  </div>
+
+  <dialog id="settingsModal" class="modal">
+    <form method="dialog" class="modal-card">
+      <div class="modal-head">
+        <h2>Настройки API</h2>
+        <button class="icon-btn" value="cancel">✕</button>
+      </div>
+
+      <div class="warning">
+        Эта GitHub Pages версия не имеет backend. API-ключ хранится в localStorage браузера.
+        Не вставляй сюда ключ, если сайтом будут пользоваться чужие люди. Для продакшена нужен серверный proxy.
+      </div>
+
+      <label>
+        OpenAI API key
+        <input id="apiKeyInput" type="password" placeholder="sk-..." autocomplete="off" />
+      </label>
+
+      <label>
+        Base URL
+        <input id="baseUrlInput" type="url" value="https://api.openai.com/v1" />
+      </label>
+
+      <label>
+        Текстовая модель
+        <input id="textModelInput" type="text" value="gpt-4.1-mini" />
+      </label>
+
+      <label>
+        Модель изображений
+        <input id="imageModelInput" type="text" value="gpt-image-1" />
+      </label>
+
+      <label>
+        Размер изображения
+        <select id="imageSizeInput">
+          <option value="1024x1024">1024x1024</option>
+          <option value="1024x1536">1024x1536</option>
+          <option value="1536x1024">1536x1024</option>
+        </select>
+      </label>
+
+      <label>
+        System prompt
+        <textarea id="systemPromptInput" rows="5"></textarea>
+      </label>
+
+      <div class="modal-actions">
+        <button id="forgetKeyBtn" type="button" class="danger-btn">Удалить ключ</button>
+        <button id="saveModalBtn" class="primary-btn" value="default">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
